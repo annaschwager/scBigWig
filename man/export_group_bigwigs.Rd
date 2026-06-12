@@ -17,7 +17,7 @@ export_group_bigwigs(
   maxCells = NULL,
   tileSize = 200,
   normMethod = "ncells",
-  cutoff = 4,
+  cutoff = NULL,
   chromosome = "primary",
   threads = 8,
   chunk_size = 1e+05

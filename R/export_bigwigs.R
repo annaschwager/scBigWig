@@ -117,6 +117,9 @@ split_fragments_one_pass <- function(
 
   bed_input_path <- .get_fragment_path(object, tmpdir)
 
+  malformed_count <- 0
+  malformed_examples <- character()
+
   cellGroups <- split(
     group_table[[cell_col]],
     group_table[[group_col]]
@@ -135,7 +138,7 @@ split_fragments_one_pass <- function(
   }
 
   if (length(cellGroups) == 0) {
-    stop("No groups left after minCells/maxCells filtering.")
+    stop("No groups left after minCells/maxCells filtering.", call. = FALSE)
   }
 
   group_names <- names(cellGroups)
@@ -180,15 +183,32 @@ split_fragments_one_pass <- function(
     n_in <- n_in + length(lines)
 
     fields <- strsplit(lines, "\t", fixed = TRUE)
-
     valid <- lengths(fields) >= 4
 
     if (!all(valid)) {
-      message("Skipping ", sum(!valid), " malformed fragment lines")
+
+      n_bad <- sum(!valid)
+      malformed_count <- malformed_count + n_bad
+
+      new_examples <- lines[!valid]
+
+      if (length(malformed_examples) < 5) {
+        malformed_examples <- c(
+          malformed_examples,
+          new_examples[seq_len(min(
+            length(new_examples),
+            5 - length(malformed_examples)
+          ))]
+        )
+      }
     }
 
     fields <- fields[valid]
     lines_valid <- lines[valid]
+
+    if (length(lines_valid) == 0) {
+      next
+    }
 
     cb_vec <- vapply(fields, function(x) x[[4]], character(1))
     cb_clean_vec <- sub("-1$", "", cb_vec)
@@ -216,6 +236,21 @@ split_fragments_one_pass <- function(
     close(conn)
   }
 
+  if (malformed_count > 0) {
+
+    message("Skipped ", malformed_count, " malformed fragment lines.")
+
+    message("Examples of malformed lines:")
+
+    for (x in malformed_examples) {
+      if (nchar(x) == 0) {
+        message("  <EMPTY LINE>")
+      } else {
+        message("  ", x)
+      }
+    }
+  }
+
   message("Finished: processed ", n_in, " fragments; written ", n_out, " group-fragments")
 
   for (grp in group_names) {
@@ -223,7 +258,7 @@ split_fragments_one_pass <- function(
     tsv_i <- file.path(tmpdir, paste0(grp, ".tsv"))
 
     if (!file.exists(tsv_i)) {
-      warning("Missing grouped TSV: ", tsv_i)
+      warning("Missing grouped TSV: ", tsv_i, call. = FALSE)
       next
     }
 
@@ -265,7 +300,6 @@ split_fragments_one_pass <- function(
 
   invisible(group_names)
 }
-
 # -----------------------------------------------------------------------------
 # Internal: convert grouped tsv.gz to bed
 # -----------------------------------------------------------------------------
@@ -357,18 +391,20 @@ export_bw_from_bed_groups <- function(
     future::plan("multicore", workers = avai_threads)
   }
 
-  covFiles <- future.apply::future_lapply(
-    group_names,
-    .createBWGroup,
-    availableChr = availableChr,
-    tiles = tiles,
-    normBy = NULL,
-    tileSize = tileSize,
-    normMethod = normMethod,
-    cutoff = cutoff,
-    outdir = outdir,
-    tmpdir = tmpdir,
-    chromLengths = chromLengths
+  covFiles <- suppressWarnings(
+    future.apply::future_lapply(
+      group_names,
+      .createBWGroup,
+      availableChr = availableChr,
+      tiles = tiles,
+      normBy = NULL,
+      tileSize = tileSize,
+      normMethod = normMethod,
+      cutoff = cutoff,
+      outdir = outdir,
+      tmpdir = tmpdir,
+      chromLengths = chromLengths
+    )
   )
 
   future::plan("sequential")
