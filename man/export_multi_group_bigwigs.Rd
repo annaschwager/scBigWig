@@ -65,3 +65,22 @@ Creates pseudobulk BigWig files from a Signac/Seurat object by grouping cells
 according to one or more metadata columns. Fragments are read once and
 dispatched to all requested groups.
 }
+\examples{
+\dontrun{
+export_multi_group_bigwigs(
+  object = seurat,
+  assay = "bin_50k_h3k27me3",
+  group_cols = c(
+    "cell_type",
+    "treatment",
+    "mouse"
+  ),
+  genome = "hg38",
+  outdir = "my_path/bigwigs",
+  tmpdir = "my_path/bigwig_tmp",
+  normMethod = "cpm",
+  tileSize = 200,
+  threads = 12
+)
+}
+}

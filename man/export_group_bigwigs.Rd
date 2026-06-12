@@ -63,3 +63,19 @@ Character vector of generated BigWig file paths.
 \description{
 Export pseudobulk BigWig tracks from one metadata column
 }
+\examples{
+\dontrun{
+export_group_bigwigs(
+  object = seurat,
+  assay = "bin_50k_h3k4me1",
+  groupBy = "cell_type",
+  genome = "hg38",
+  outdir = "my_path/bigwigs",
+  tmpdir = "my_path/bigwig_tmp",
+  normMethod = "cpm",
+  tileSize = 200,
+  threads = 8
+)
+}
+
+}

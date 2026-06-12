@@ -539,8 +539,8 @@ export_bw_from_bed_groups <- function(
 #'     "mouse"
 #'   ),
 #'   genome = "hg38",
-#'   outdir = "bigwigs",
-#'   tmpdir = "bigwig_tmp",
+#'   outdir = "my_path/bigwigs",
+#'   tmpdir = "my_path/bigwig_tmp",
 #'   normMethod = "cpm",
 #'   tileSize = 200,
 #'   threads = 12
