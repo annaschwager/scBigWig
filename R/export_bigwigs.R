@@ -560,7 +560,7 @@ export_multi_group_bigwigs <- function(
     maxCells = NULL,
     tileSize = 200,
     normMethod = "ncells",
-    cutoff = 4,
+    cutoff = NULL,
     chromosome = "primary",
     threads = 8,
     chunk_size = 100000
@@ -739,7 +739,7 @@ export_group_bigwigs <- function(
     maxCells = NULL,
     tileSize = 200,
     normMethod = "ncells",
-    cutoff = 4,
+    cutoff = NULL,
     chromosome = "primary",
     threads = 8,
     chunk_size = 100000
