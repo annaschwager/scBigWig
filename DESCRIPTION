@@ -1,0 +1,24 @@
+Package: scBigWig
+Title: Export BigWigs from Signac Objects
+Version: 0.0.0.9000
+Authors@R: 
+    person("Anna", "Schwager", email = "anna.schwager12@gmail.com", role = c("aut", "cre"))
+Description: Export pseudobulk BigWig tracks from Signac objects grouped by metadata columns.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 8.0.0
+Imports:
+    BiocGenerics,
+    dplyr,
+    future,
+    future.apply,
+    GenomeInfoDb,
+    GenomicRanges,
+    IRanges,
+    Matrix,
+    methods,
+    rtracklayer,
+    S4Vectors,
+    Seurat,
+    Signac
