@@ -528,7 +528,24 @@ export_bw_from_bed_groups <- function(
 #' @param chunk_size Number of fragment lines read at once.
 #'
 #' @return Character vector of generated BigWig file paths.
-#'
+#' @examples
+#' \dontrun{
+#' export_multi_group_bigwigs(
+#'   object = seurat,
+#'   assay = "bin_50k_h3k27me3",
+#'   group_cols = c(
+#'     "cell_type",
+#'     "treatment",
+#'     "mouse"
+#'   ),
+#'   genome = "hg38",
+#'   outdir = "bigwigs",
+#'   tmpdir = "bigwig_tmp",
+#'   normMethod = "cpm",
+#'   tileSize = 200,
+#'   threads = 12
+#' )
+#' }
 #' @export
 export_multi_group_bigwigs <- function(
     object,
@@ -693,6 +710,20 @@ export_multi_group_bigwigs <- function(
 #' @param groupBy Single metadata column used to define groups.
 #'
 #' @return Character vector of generated BigWig file paths.
+#' @examples
+#' \dontrun{
+#' export_group_bigwigs(
+#'   object = seurat,
+#'   assay = "bin_50k_h3k4me1",
+#'   groupBy = "cell_type",
+#'   genome = "hg38",
+#'   outdir = "my_path/bigwigs",
+#'   tmpdir = "my_path/bigwig_tmp",
+#'   normMethod = "cpm",
+#'   tileSize = 200,
+#'   threads = 8
+#' )
+#' }
 #'
 #' @export
 export_group_bigwigs <- function(
