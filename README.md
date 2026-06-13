@@ -59,5 +59,7 @@ export_multi_group_bigwigs(
 - `cpm`: counts per million fragments
 - `cp10k`: counts per 10,000 fragments
 - `none`: raw coverage
-
+  
+\n
+\n
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](...)
