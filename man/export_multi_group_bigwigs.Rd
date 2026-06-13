@@ -26,11 +26,11 @@ export_multi_group_bigwigs(
 \arguments{
 \item{object}{A Seurat object containing a Signac chromatin assay and fragment files.}
 
-\item{assay}{Name of the chromatin assay to use, with fragment paths present}
+\item{assay}{Name of the chromatin assay to use, with fragment paths present.}
 
 \item{group_cols}{Character vector of metadata columns used to define groups.}
 
-\item{genome}{Genome name, e.g. \code{"hg38"}.}
+\item{genome}{Genome name, e.g. \code{"hg38"} or \code{"mm10"}.}
 
 \item{outdir}{Output directory for BigWig files.}
 
@@ -49,7 +49,7 @@ If \code{FALSE}, delete \code{tmpdir} after BigWig export.}
 
 \item{normMethod}{Normalization method. One of \code{"none"}, \code{"ncells"}, \code{"cpm"}, \code{"cp10k"}.}
 
-\item{cutoff}{Maximum per-cell tile count before aggregation.}
+\item{cutoff}{Maximum per-cell tile count before aggregation. Use \code{NULL} to disable clipping.}
 
 \item{chromosome}{\code{"primary"} to keep primary chromosomes only, or \code{"all"}.}
 
@@ -57,13 +57,38 @@ If \code{FALSE}, delete \code{tmpdir} after BigWig export.}
 
 \item{chunk_size}{Number of fragment lines read at once.}
 }
-\value{
-Character vector of generated BigWig file paths.
-}
 \description{
 Creates pseudobulk BigWig files from a Signac/Seurat object by grouping cells
 according to one or more metadata columns. Fragments are read once and
 dispatched to all requested groups.
+}
+\details{
+The genome is tiled into fixed-width windows of \code{tileSize} base pairs. Fragment
+ends are counted in each tile and aggregated across all cells in each group.
+
+Four normalization methods are available:
+\itemize{
+\item \code{"none"}: raw pseudobulk tile counts.
+\item \code{"ncells"}: tile counts divided by the number of cells in the group. This
+represents average signal per cell.
+\item \code{"cpm"}: tile counts divided by the total number of fragments in the group
+and multiplied by 1e6. This is bulk-like CPM normalization and is usually
+appropriate for genome-browser visualization.
+\item \code{"cp10k"}: same as \code{"cpm"}, but scaled to 10,000 fragments instead of 1e6.
+}
+
+The \code{cutoff} argument optionally clips the contribution of each individual
+cell to each genomic tile before aggregation. For example, \code{cutoff = 4} means
+that if one cell contributes more than 4 counts to the same tile, its value is
+capped at 4. This can reduce the influence of cells with extreme local coverage.
+Use \code{cutoff = NULL} to disable clipping and keep all counts.
+
+The \code{genome} argument is used for metadata and validation only.
+No genome annotation is downloaded by the package. Chromosome names and
+lengths are obtained from the Seqinfo stored in the input object, which must
+therefore contain valid genomic annotations. Any organism can be processed,
+provided that appropriate chromosome information is already present in the
+Seurat/Signac object.
 }
 \examples{
 \dontrun{
@@ -81,7 +106,9 @@ export_multi_group_bigwigs(
   normMethod = "cpm",
   tileSize = 200,
   group_prefix = "h3k27me3",
+  cutoff = NULL,
   threads = 12
 )
 }
+
 }

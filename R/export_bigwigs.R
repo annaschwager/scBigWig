@@ -43,6 +43,35 @@
   }
 }
 
+.check_genome_match <- function(object, genome) {
+
+  object_genome <- unique(
+    as.character(
+      GenomeInfoDb::genome(object)
+    )
+  )
+
+  object_genome <- object_genome[
+    !is.na(object_genome) &
+      nzchar(object_genome)
+  ]
+
+  if (
+    length(object_genome) > 0 &&
+    !(genome %in% object_genome)
+  ) {
+    warning(
+      "Provided genome ('", genome,
+      "') does not match genome stored in object ('",
+      paste(object_genome, collapse = ", "),
+      "'). Continuing with chromosome lengths present in the object.",
+      call. = FALSE
+    )
+  }
+
+  invisible(TRUE)
+}
+
 .get_fragment_path <- function(object, tmpdir) {
 
   frag_files <- unique(unlist(lapply(
@@ -543,10 +572,37 @@ export_bw_from_bed_groups <- function(
 #' according to one or more metadata columns. Fragments are read once and
 #' dispatched to all requested groups.
 #'
+#' @details
+#' The genome is tiled into fixed-width windows of `tileSize` base pairs. Fragment
+#' ends are counted in each tile and aggregated across all cells in each group.
+#'
+#' Four normalization methods are available:
+#'
+#' - `"none"`: raw pseudobulk tile counts.
+#' - `"ncells"`: tile counts divided by the number of cells in the group. This
+#'   represents average signal per cell.
+#' - `"cpm"`: tile counts divided by the total number of fragments in the group
+#'   and multiplied by 1e6. This is bulk-like CPM normalization and is usually
+#'   appropriate for genome-browser visualization.
+#' - `"cp10k"`: same as `"cpm"`, but scaled to 10,000 fragments instead of 1e6.
+#'
+#' The `cutoff` argument optionally clips the contribution of each individual
+#' cell to each genomic tile before aggregation. For example, `cutoff = 4` means
+#' that if one cell contributes more than 4 counts to the same tile, its value is
+#' capped at 4. This can reduce the influence of cells with extreme local coverage.
+#' Use `cutoff = NULL` to disable clipping and keep all counts.
+#'
+#' The `genome` argument is used for metadata and validation only.
+#' No genome annotation is downloaded by the package. Chromosome names and
+#' lengths are obtained from the Seqinfo stored in the input object, which must
+#' therefore contain valid genomic annotations. Any organism can be processed,
+#' provided that appropriate chromosome information is already present in the
+#' Seurat/Signac object.
+#'
 #' @param object A Seurat object containing a Signac chromatin assay and fragment files.
-#' @param assay Name of the chromatin assay to use, with fragment paths present
+#' @param assay Name of the chromatin assay to use, with fragment paths present.
 #' @param group_cols Character vector of metadata columns used to define groups.
-#' @param genome Genome name, e.g. `"hg38"`.
+#' @param genome Genome name, e.g. `"hg38"` or `"mm10"`.
 #' @param outdir Output directory for BigWig files.
 #' @param tmpdir Temporary directory for intermediate grouped fragments.
 #' @param keep_split_fragments Logical. If `TRUE`, keep intermediate grouped fragment files in `tmpdir`.
@@ -556,12 +612,11 @@ export_bw_from_bed_groups <- function(
 #' @param maxCells Optional maximum number of cells sampled per group. Use `NULL` to keep all cells.
 #' @param tileSize Tile size in base pairs.
 #' @param normMethod Normalization method. One of `"none"`, `"ncells"`, `"cpm"`, `"cp10k"`.
-#' @param cutoff Maximum per-cell tile count before aggregation.
+#' @param cutoff Maximum per-cell tile count before aggregation. Use `NULL` to disable clipping.
 #' @param chromosome `"primary"` to keep primary chromosomes only, or `"all"`.
 #' @param threads Number of workers used during BigWig export.
 #' @param chunk_size Number of fragment lines read at once.
 #'
-#' @return Character vector of generated BigWig file paths.
 #' @examples
 #' \dontrun{
 #' export_multi_group_bigwigs(
@@ -578,9 +633,11 @@ export_bw_from_bed_groups <- function(
 #'   normMethod = "cpm",
 #'   tileSize = 200,
 #'   group_prefix = "h3k27me3",
+#'   cutoff = NULL,
 #'   threads = 12
 #' )
 #' }
+#'
 #' @export
 export_multi_group_bigwigs <- function(
     object,
@@ -638,6 +695,8 @@ export_multi_group_bigwigs <- function(
   if (!assay %in% names(object@assays)) {
     stop("Assay not found in object: ", assay, call. = FALSE)
   }
+
+  .check_genome_match(object, genome)
 
   if (!is.numeric(minCells) || length(minCells) != 1 || minCells < 1) {
     stop("minCells must be a positive numeric value.", call. = FALSE)
@@ -741,10 +800,36 @@ export_multi_group_bigwigs <- function(
 
 #' Export pseudobulk BigWig tracks from one metadata column
 #'
+#' @details
+#' The genome is tiled into fixed-width windows of `tileSize` base pairs. Fragment
+#' ends are counted in each tile and aggregated across all cells in each group.
+#'
+#' Four normalization methods are available:
+#'
+#' - `"none"`: raw pseudobulk tile counts.
+#' - `"ncells"`: tile counts divided by the number of cells in the group. This
+#'   represents average signal per cell.
+#' - `"cpm"`: tile counts divided by the total number of fragments in the group
+#'   and multiplied by 1e6. This is bulk-like CPM normalization and is usually
+#'   appropriate for genome-browser visualization.
+#' - `"cp10k"`: same as `"cpm"`, but scaled to 10,000 fragments instead of 1e6.
+#'
+#' The `cutoff` argument optionally clips the contribution of each individual
+#' cell to each genomic tile before aggregation. For example, `cutoff = 4` means
+#' that if one cell contributes more than 4 counts to the same tile, its value is
+#' capped at 4. This can reduce the influence of cells with extreme local coverage.
+#' Use `cutoff = NULL` to disable clipping and keep all counts.
+#'
+#' The `genome` argument is used for metadata and validation only.
+#' No genome annotation is downloaded by the package. Chromosome names and
+#' lengths are obtained from the Seqinfo stored in the input object, which must
+#' therefore contain valid genomic annotations. Any organism can be processed,
+#' provided that appropriate chromosome information is already present in the
+#' Seurat/Signac object.
+#'
 #' @inheritParams export_multi_group_bigwigs
 #' @param groupBy Single metadata column used to define groups.
 #'
-#' @return Character vector of generated BigWig file paths.
 #' @examples
 #' \dontrun{
 #' export_group_bigwigs(
@@ -822,6 +907,8 @@ export_group_bigwigs <- function(
   if (!assay %in% names(object@assays)) {
     stop("Assay not found in object: ", assay, call. = FALSE)
   }
+
+  .check_genome_match(object, genome)
 
   if (!is.numeric(minCells) || length(minCells) != 1 || minCells < 1) {
     stop("minCells must be a positive numeric value.", call. = FALSE)
