@@ -43,12 +43,11 @@
   }
 }
 
-.check_genome_match <- function(object, genome) {
+.check_genome_match <- function(object, assay, genome) {
 
-  object_genome <- unique(
-    as.character(
-      GenomeInfoDb::genome(object)
-    )
+  object_genome <- tryCatch(
+    unique(as.character(GenomeInfoDb::genome(object[[assay]]))),
+    error = function(e) character()
   )
 
   object_genome <- object_genome[
@@ -62,7 +61,7 @@
   ) {
     warning(
       "Provided genome ('", genome,
-      "') does not match genome stored in object ('",
+      "') does not match genome stored in assay '", assay, "' ('",
       paste(object_genome, collapse = ", "),
       "'). Continuing with chromosome lengths present in the object.",
       call. = FALSE
@@ -696,7 +695,7 @@ export_multi_group_bigwigs <- function(
     stop("Assay not found in object: ", assay, call. = FALSE)
   }
 
-  .check_genome_match(object, genome)
+  .check_genome_match(object, assay, genome)
 
   if (!is.numeric(minCells) || length(minCells) != 1 || minCells < 1) {
     stop("minCells must be a positive numeric value.", call. = FALSE)
@@ -908,7 +907,7 @@ export_group_bigwigs <- function(
     stop("Assay not found in object: ", assay, call. = FALSE)
   }
 
-  .check_genome_match(object, genome)
+  .check_genome_match(object, assay, genome)
 
   if (!is.numeric(minCells) || length(minCells) != 1 || minCells < 1) {
     stop("minCells must be a positive numeric value.", call. = FALSE)
