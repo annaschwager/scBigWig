@@ -1,6 +1,8 @@
-.run_system <- function(cmd, error_message = "System command failed") {
+.run_system <- function(cmd, error_message = "System command failed", verbose = FALSE) {
 
-  message("Running: ", cmd)
+  if (verbose) {
+    message("Running: ", cmd)
+  }
 
   status <- system(cmd)
 
@@ -142,9 +144,6 @@ split_fragments_one_pass <- function(
   }
 
   group_names <- names(cellGroups)
-
-  message("Groups to export:")
-  print(sapply(cellGroups, length))
 
   cb_to_groups <- new.env(hash = TRUE, parent = emptyenv())
 
@@ -367,29 +366,28 @@ export_bw_from_bed_groups <- function(
 
   chromLengths <- GenomeInfoDb::seqlengths(object)
 
-  chromSizes <- GenomicRanges::GRanges(
-    seqnames = availableChr,
-    IRanges::IRanges(
-      start = rep(1, length(availableChr)),
-      end = as.numeric(chromLengths)
-    )
-  )
+  tiles <- suppressWarnings({
 
-  tiles <- unlist(
-    GenomicRanges::slidingWindows(
-      chromSizes,
-      width = tileSize,
-      step = tileSize
+    chromSizes <- GenomicRanges::GRanges(
+      seqnames = availableChr,
+      IRanges::IRanges(
+        start = rep(1, length(availableChr)),
+        end = as.numeric(chromLengths)
+      )
     )
-  )
+
+    unlist(
+      GenomicRanges::slidingWindows(
+        chromSizes,
+        width = tileSize,
+        step = tileSize
+      )
+    )
+  })
 
   avai_threads <- ifelse(threads <= 1, 1, threads - 1)
 
-  if (.Platform$OS.type == "windows") {
-    future::plan("multisession", workers = avai_threads)
-  } else {
-    future::plan("multicore", workers = avai_threads)
-  }
+  future::plan("multisession", workers = avai_threads)
 
   covFiles <- suppressWarnings(
     future.apply::future_lapply(
@@ -457,8 +455,8 @@ export_bw_from_bed_groups <- function(
   covList <- lapply(seq_along(availableChr), function(k) {
 
     chr_i <- availableChr[k]
-    fragik <- fragi[GenomeInfoDb::seqnames(fragi) == chr_i]
-    tilesk <- tiles[BiocGenerics::which(GenomeInfoDb::seqnames(tiles) %in% chr_i)]
+    fragik <- fragi[as.character(GenomeInfoDb::seqnames(fragi)) == chr_i]
+    tilesk <- tiles[as.character(GenomeInfoDb::seqnames(tiles)) == chr_i]
 
     if (length(fragik) == 0) {
 
@@ -579,6 +577,7 @@ export_bw_from_bed_groups <- function(
 #'   tmpdir = "my_path/bigwig_tmp",
 #'   normMethod = "cpm",
 #'   tileSize = 200,
+#'   group_prefix = "h3k27me3",
 #'   threads = 12
 #' )
 #' }
@@ -757,6 +756,7 @@ export_multi_group_bigwigs <- function(
 #'   tmpdir = "my_path/bigwig_tmp",
 #'   normMethod = "cpm",
 #'   tileSize = 200,
+#'   group_prefix = "h3k4me1_cell_type",
 #'   threads = 8
 #' )
 #' }

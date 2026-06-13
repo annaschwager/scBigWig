@@ -80,6 +80,7 @@ export_multi_group_bigwigs(
   tmpdir = "my_path/bigwig_tmp",
   normMethod = "cpm",
   tileSize = 200,
+  group_prefix = "h3k27me3",
   threads = 12
 )
 }
