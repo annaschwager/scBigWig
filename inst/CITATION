@@ -1,0 +1,16 @@
+citHeader("To cite scBigWig in publications:")
+
+citEntry(
+  entry = "Manual",
+  title = "scBigWig: Export pseudobulk BigWig tracks from Signac objects",
+  author = personList(
+    person("Anna", "Schwager")
+  ),
+  year = "2026",
+  note = "R package version 0.1.0",
+  textVersion = paste(
+    "Schwager A (2026).",
+    "scBigWig: Export pseudobulk BigWig tracks from Signac objects.",
+    "R package version 0.1.0."
+  )
+)
