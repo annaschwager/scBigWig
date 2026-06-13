@@ -15,6 +15,13 @@ It supports:
 
 ```r
 remotes::install_github("annaschwager/scBigWig")
+
+OR 
+
+remotes::install_github(
+  "annaschwager/scBigWig",
+  INSTALL_opts = c("--no-multiarch", "--with-keep.source")
+)
 ```
 
 ## Quick start
