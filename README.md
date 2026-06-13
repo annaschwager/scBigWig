@@ -1,7 +1,7 @@
 
 # scBigWig
 
-scBigWig exports pseudobulk BigWig tracks directly from Signac/Seurat objects.
+scBigWig is an R package that exports pseudobulk BigWig tracks directly from Signac/Seurat objects.
 
 It supports:
 
